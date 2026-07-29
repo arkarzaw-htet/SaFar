@@ -31,18 +31,6 @@ public class GlobalExceptionHandler {
         );
     }
 
-    @ExceptionHandler(RoomNotFoundException.class)
-    public ResponseEntity<ErrorResponse> handleRoomNotFound(
-            RoomNotFoundException ex,
-            HttpServletRequest request) {
-
-        return buildResponse(
-                HttpStatus.NOT_FOUND,
-                ex.getMessage(),
-                request.getRequestURI()
-        );
-    }
-
     @ExceptionHandler(HotelNotFoundException.class)
     public ResponseEntity<ErrorResponse> handleHotelNotFound(
             HotelNotFoundException ex,
