@@ -6,6 +6,7 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 
 import java.time.LocalTime;
+import java.math.BigDecimal;
 import java.util.List;
 
 @Data
@@ -53,6 +54,18 @@ public class HotelCreateRequest {
 
     @NotNull(message = "Check-out time is required")
     private LocalTime checkOutTime;
+
+    @NotNull(message = "Price per night is required")
+    @DecimalMin(value = "0.01", message = "Price per night must be greater than 0")
+    private BigDecimal pricePerNight;
+
+    @NotNull(message = "Maximum guests per room is required")
+    @Min(value = 1, message = "Maximum guests per room must be at least 1")
+    private Integer maxGuestsPerRoom;
+
+    @NotNull(message = "Total rooms is required")
+    @Min(value = 1, message = "Total rooms must be at least 1")
+    private Integer totalRooms;
 
     @NotNull(message = "Amenities list cannot be null")
     private List<@Positive(message = "Amenity ID must be positive") Long> amenityIds;

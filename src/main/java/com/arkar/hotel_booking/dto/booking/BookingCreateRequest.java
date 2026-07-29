@@ -30,7 +30,11 @@ public class BookingCreateRequest {
     @Positive(message = "User ID must be positive")
     private Long userId;
 
-    @NotNull(message = "Room ID is required")
-    @Positive(message = "Room ID must be positive")
-    private Long roomId;
+    @NotNull(message = "Hotel ID is required")
+    @Positive(message = "Hotel ID must be positive")
+    private Long hotelId;
+
+    @NotNull(message = "Number of rooms is required")
+    @Positive(message = "Number of rooms must be greater than 0")
+    private Integer roomsBooked;
 }

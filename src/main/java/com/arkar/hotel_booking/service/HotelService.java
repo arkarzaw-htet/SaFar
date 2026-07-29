@@ -4,13 +4,21 @@ import com.arkar.hotel_booking.dto.hotel.HotelCreateRequest;
 import com.arkar.hotel_booking.dto.hotel.HotelResponse;
 import com.arkar.hotel_booking.dto.hotel.HotelSummaryResponse;
 import com.arkar.hotel_booking.dto.hotel.HotelUpdateRequest;
+import com.arkar.hotel_booking.dto.hotel.HotelSearchResponse;
 import com.arkar.hotel_booking.entity.Amenity;
 import com.arkar.hotel_booking.entity.Hotel;
+import com.arkar.hotel_booking.entity.BookingStatus;
 import com.arkar.hotel_booking.repository.AmenityRepository;
+import com.arkar.hotel_booking.repository.BookingRepository;
 import com.arkar.hotel_booking.repository.HotelRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.server.ResponseStatusException;
+import org.springframework.http.HttpStatus;
 
+import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.util.List;
 
 @Service
@@ -19,6 +27,7 @@ public class HotelService {
 
     private final HotelRepository hotelRepository;
     private final AmenityRepository amenityRepository;
+    private final BookingRepository bookingRepository;
 
     public HotelResponse createHotel(HotelCreateRequest request) {
 
@@ -34,6 +43,9 @@ public class HotelService {
         hotel.setStarRating(request.getStarRating());
         hotel.setCheckInTime(request.getCheckInTime());
         hotel.setCheckOutTime(request.getCheckOutTime());
+        hotel.setPricePerNight(request.getPricePerNight());
+        hotel.setMaxGuestsPerRoom(request.getMaxGuestsPerRoom());
+        hotel.setTotalRooms(request.getTotalRooms());
 
         if (request.getAmenityIds() != null) {
             List<Amenity> amenities =
@@ -77,6 +89,9 @@ public class HotelService {
         hotel.setStarRating(request.getStarRating());
         hotel.setCheckInTime(request.getCheckInTime());
         hotel.setCheckOutTime(request.getCheckOutTime());
+        hotel.setPricePerNight(request.getPricePerNight());
+        hotel.setMaxGuestsPerRoom(request.getMaxGuestsPerRoom());
+        hotel.setTotalRooms(request.getTotalRooms());
 
         if (request.getAmenityIds() != null) {
             List<Amenity> amenities =
@@ -91,6 +106,34 @@ public class HotelService {
 
     public void deleteHotel(Long id) {
         hotelRepository.deleteById(id);
+    }
+
+    @Transactional(readOnly = true)
+    public List<HotelSearchResponse> searchHotels(
+            String city,
+            String country,
+            BigDecimal minPrice,
+            BigDecimal maxPrice,
+            Integer guests,
+            Integer minRating,
+            List<Long> amenityIds,
+            LocalDate checkIn,
+            LocalDate checkOut,
+            Integer roomsRequested
+    ) {
+        validateSearch(minPrice, maxPrice, guests, minRating, checkIn, checkOut, roomsRequested);
+
+        List<Long> requiredAmenityIds = amenityIds == null ? List.of() : amenityIds.stream().distinct().toList();
+        if (!requiredAmenityIds.isEmpty() && amenityRepository.findAllById(requiredAmenityIds).size() != requiredAmenityIds.size()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "One or more amenity IDs do not exist.");
+        }
+
+        return hotelRepository.searchCandidates(blankToNull(city), blankToNull(country), minPrice, maxPrice, guests, minRating)
+                .stream()
+                .filter(hotel -> hotel.getAmenities().stream().map(Amenity::getId).collect(java.util.stream.Collectors.toSet()).containsAll(requiredAmenityIds))
+                .map(hotel -> mapToSearchResponse(hotel, checkIn, checkOut, roomsRequested == null ? 1 : roomsRequested))
+                .filter(response -> response.availableRooms() >= (roomsRequested == null ? 1 : roomsRequested))
+                .toList();
     }
 
     private HotelResponse mapToResponse(Hotel hotel) {
@@ -112,6 +155,9 @@ public class HotelService {
                 hotel.getStarRating(),
                 hotel.getCheckInTime(),
                 hotel.getCheckOutTime(),
+                hotel.getPricePerNight(),
+                hotel.getMaxGuestsPerRoom(),
+                hotel.getTotalRooms(),
                 amenityIds
         );
     }
@@ -125,5 +171,40 @@ public class HotelService {
                 hotel.getCountry(),
                 hotel.getStarRating()
         );
+    }
+
+    private HotelSearchResponse mapToSearchResponse(Hotel hotel, LocalDate checkIn, LocalDate checkOut, Integer roomsRequested) {
+        int availableRooms = hotel.getTotalRooms();
+        if (checkIn != null) {
+            Long bookedRooms = bookingRepository.countBookedRoomsForStay(
+                    hotel.getId(), null, checkIn, checkOut, List.of(BookingStatus.PENDING, BookingStatus.CONFIRMED));
+            availableRooms -= bookedRooms.intValue();
+        }
+
+        return new HotelSearchResponse(
+                hotel.getId(), hotel.getName(), hotel.getCity(), hotel.getCountry(), hotel.getStarRating(),
+                hotel.getPricePerNight(), hotel.getMaxGuestsPerRoom(), Math.max(availableRooms, 0),
+                hotel.getAmenities().stream().map(Amenity::getName).toList()
+        );
+    }
+
+    private void validateSearch(BigDecimal minPrice, BigDecimal maxPrice, Integer guests, Integer minRating,
+                                LocalDate checkIn, LocalDate checkOut, Integer roomsRequested) {
+        if ((checkIn == null) != (checkOut == null)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Check-in and check-out dates must be supplied together.");
+        }
+        if (checkIn != null && !checkOut.isAfter(checkIn)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Check-out date must be after check-in date.");
+        }
+        if (minPrice != null && maxPrice != null && minPrice.compareTo(maxPrice) > 0) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Minimum price cannot exceed maximum price.");
+        }
+        if (guests != null && guests < 1 || minRating != null && (minRating < 1 || minRating > 5) || roomsRequested != null && roomsRequested < 1) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Guests, rooms requested, and rating must be within valid ranges.");
+        }
+    }
+
+    private String blankToNull(String value) {
+        return value == null || value.isBlank() ? null : value.trim();
     }
 }

@@ -6,10 +6,11 @@ import com.arkar.hotel_booking.dto.booking.BookingSummaryResponse;
 import com.arkar.hotel_booking.dto.booking.BookingUpdateRequest;
 import com.arkar.hotel_booking.entity.Booking;
 import com.arkar.hotel_booking.entity.BookingStatus;
-import com.arkar.hotel_booking.entity.Room;
 import com.arkar.hotel_booking.entity.User;
+import com.arkar.hotel_booking.entity.Hotel;
+import com.arkar.hotel_booking.exception.HotelFullyBookedException;
 import com.arkar.hotel_booking.repository.BookingRepository;
-import com.arkar.hotel_booking.repository.RoomRepository;
+import com.arkar.hotel_booking.repository.HotelRepository;
 import com.arkar.hotel_booking.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -24,23 +25,35 @@ public class BookingService {
 
     private final BookingRepository bookingRepository;
     private final UserRepository userRepository;
-    private final RoomRepository roomRepository;
+    private final HotelRepository hotelRepository;
 
     public BookingResponse createBooking(BookingCreateRequest request) {
 
         User user = userRepository.findById(request.getUserId())
                 .orElseThrow(() -> new RuntimeException("User not found"));
 
-        Room room = roomRepository.findById(request.getRoomId())
-                .orElseThrow(() -> new RuntimeException("Room not found"));
+        Hotel hotel = hotelRepository.findById(request.getHotelId())
+                .orElseThrow(() -> new RuntimeException("Hotel not found"));
+
+        if (!request.getCheckOutDate().isAfter(request.getCheckInDate())) {
+            throw new IllegalArgumentException("Check-out date must be after check-in date");
+        }
+
+        long bookedRooms = bookingRepository.countBookedRoomsForStay(
+                hotel.getId(), null, request.getCheckInDate(), request.getCheckOutDate(),
+                List.of(BookingStatus.PENDING, BookingStatus.CONFIRMED));
+        if (bookedRooms + request.getRoomsBooked() > hotel.getTotalRooms()) {
+            throw new HotelFullyBookedException(hotel.getId());
+        }
 
         long nights = ChronoUnit.DAYS.between(
                 request.getCheckInDate(),
                 request.getCheckOutDate()
         );
 
-        BigDecimal totalPrice = room.getPricePerNight()
-                .multiply(BigDecimal.valueOf(nights));
+        BigDecimal totalPrice = hotel.getPricePerNight()
+                .multiply(BigDecimal.valueOf(nights))
+                .multiply(BigDecimal.valueOf(request.getRoomsBooked()));
 
         Booking booking = new Booking();
 
@@ -50,7 +63,8 @@ public class BookingService {
         booking.setStatus(BookingStatus.CONFIRMED);
         booking.setTotalPrice(totalPrice);
         booking.setUser(user);
-        booking.setRoom(room);
+        booking.setRoomsBooked(request.getRoomsBooked());
+        booking.setHotel(hotel);
 
         Booking savedBooking = bookingRepository.save(booking);
 
@@ -77,6 +91,19 @@ public class BookingService {
         Booking booking = bookingRepository.findById(id)
                 .orElseThrow(() -> new RuntimeException("Booking not found"));
 
+        if (!request.getCheckOutDate().isAfter(request.getCheckInDate())) {
+            throw new IllegalArgumentException("Check-out date must be after check-in date");
+        }
+
+        if (request.getStatus() == BookingStatus.PENDING || request.getStatus() == BookingStatus.CONFIRMED) {
+            long bookedRooms = bookingRepository.countBookedRoomsForStay(
+                    booking.getHotel().getId(), booking.getId(), request.getCheckInDate(), request.getCheckOutDate(),
+                    List.of(BookingStatus.PENDING, BookingStatus.CONFIRMED));
+            if (bookedRooms + booking.getRoomsBooked() > booking.getHotel().getTotalRooms()) {
+                throw new HotelFullyBookedException(booking.getHotel().getId());
+            }
+        }
+
         booking.setCheckInDate(request.getCheckInDate());
         booking.setCheckOutDate(request.getCheckOutDate());
         booking.setGuestCount(request.getGuestCount());
@@ -87,9 +114,10 @@ public class BookingService {
                 request.getCheckOutDate()
         );
 
-        BigDecimal totalPrice = booking.getRoom()
+        BigDecimal totalPrice = booking.getHotel()
                 .getPricePerNight()
-                .multiply(BigDecimal.valueOf(nights));
+                .multiply(BigDecimal.valueOf(nights))
+                .multiply(BigDecimal.valueOf(booking.getRoomsBooked()));
 
         booking.setTotalPrice(totalPrice);
 
@@ -118,7 +146,8 @@ public class BookingService {
                 booking.getStatus(),
                 booking.getTotalPrice(),
                 booking.getUser().getId(),
-                booking.getRoom().getId()
+                booking.getRoomsBooked(),
+                booking.getHotel().getId()
         );
     }
 

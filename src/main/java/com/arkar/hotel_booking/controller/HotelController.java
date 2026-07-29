@@ -10,6 +10,8 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
+import java.math.BigDecimal;
+import java.time.LocalDate;
 
 @RestController
 @RequestMapping("/hotels")
@@ -26,6 +28,23 @@ public class HotelController {
     @GetMapping
     public List<HotelSummaryResponse> getAllHotels() {
         return hotelService.getAllHotels();
+    }
+
+    @GetMapping("/search")
+    public List<com.arkar.hotel_booking.dto.hotel.HotelSearchResponse> searchHotels(
+            @RequestParam(required = false) String city,
+            @RequestParam(required = false) String country,
+            @RequestParam(required = false) BigDecimal minPrice,
+            @RequestParam(required = false) BigDecimal maxPrice,
+            @RequestParam(required = false) Integer guests,
+            @RequestParam(required = false) Integer minRating,
+            @RequestParam(required = false) List<Long> amenityIds,
+            @RequestParam(required = false) LocalDate checkIn,
+            @RequestParam(required = false) LocalDate checkOut,
+            @RequestParam(required = false) Integer roomsRequested
+    ) {
+        return hotelService.searchHotels(city, country, minPrice, maxPrice, guests, minRating,
+                amenityIds, checkIn, checkOut, roomsRequested);
     }
 
     @GetMapping("/{id}")

@@ -33,7 +33,10 @@ public class Booking {
     @JoinColumn(name = "user_id")
     private User user;
 
+    @Column(nullable = false)
+    private Integer roomsBooked;
+
     @ManyToOne
-    @JoinColumn(name = "room_id")
-    private Room room;
+    @JoinColumn(name = "hotel_id", nullable = false)
+    private Hotel hotel;
 }

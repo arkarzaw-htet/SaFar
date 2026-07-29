@@ -4,6 +4,7 @@ import lombok.AllArgsConstructor;
 import lombok.Data;
 
 import java.time.LocalTime;
+import java.math.BigDecimal;
 import java.util.List;
 
 @Data
@@ -31,6 +32,12 @@ public class HotelResponse {
     private LocalTime checkInTime;
 
     private LocalTime checkOutTime;
+
+    private BigDecimal pricePerNight;
+
+    private Integer maxGuestsPerRoom;
+
+    private Integer totalRooms;
 
     private List<Long> amenityIds;
 }

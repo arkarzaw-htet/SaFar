@@ -3,6 +3,7 @@ package com.arkar.hotel_booking.entity;
 import jakarta.persistence.*;
 import lombok.*;
 
+import java.math.BigDecimal;
 import java.time.LocalTime;
 import java.util.ArrayList;
 import java.util.List;
@@ -40,8 +41,14 @@ public class Hotel {
 
     private LocalTime checkOutTime;
 
-    @OneToMany(mappedBy = "hotel", cascade = CascadeType.ALL)
-    private List<Room> rooms = new ArrayList<>();
+    @Column(nullable = false, precision = 12, scale = 2)
+    private BigDecimal pricePerNight;
+
+    @Column(nullable = false)
+    private Integer maxGuestsPerRoom;
+
+    @Column(nullable = false)
+    private Integer totalRooms;
 
     @OneToMany(mappedBy = "hotel", cascade = CascadeType.ALL)
     private List<Review> reviews = new ArrayList<>();

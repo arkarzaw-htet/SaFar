@@ -25,5 +25,7 @@ public class BookingResponse {
 
     private Long userId;
 
-    private Long roomId;
+    private Integer roomsBooked;
+
+    private Long hotelId;
 }

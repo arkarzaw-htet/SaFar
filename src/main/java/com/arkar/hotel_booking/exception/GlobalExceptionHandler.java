@@ -83,9 +83,9 @@ public class GlobalExceptionHandler {
         );
     }
 
-    @ExceptionHandler(RoomAlreadyBookedException.class)
-    public ResponseEntity<ErrorResponse> handleRoomAlreadyBooked(
-            RoomAlreadyBookedException ex,
+    @ExceptionHandler(HotelFullyBookedException.class)
+    public ResponseEntity<ErrorResponse> handleHotelFullyBooked(
+            HotelFullyBookedException ex,
             HttpServletRequest request) {
 
         return buildResponse(
