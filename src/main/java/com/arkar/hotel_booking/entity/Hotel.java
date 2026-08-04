@@ -55,9 +55,11 @@ public class Hotel {
     private User owner;
 
     @OneToMany(mappedBy = "hotel", cascade = CascadeType.ALL)
+    @Builder.Default
     private List<Review> reviews = new ArrayList<>();
 
     @OneToMany(mappedBy = "hotel", cascade = CascadeType.ALL)
+    @Builder.Default
     private List<HotelImage> images = new ArrayList<>();
 
     @ManyToMany
@@ -66,5 +68,6 @@ public class Hotel {
             joinColumns = @JoinColumn(name = "hotel_id"),
             inverseJoinColumns = @JoinColumn(name = "amenity_id")
     )
+    @Builder.Default
     private List<Amenity> amenities = new ArrayList<>();
 }

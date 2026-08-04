@@ -22,5 +22,6 @@ public class Amenity {
     private String name;
 
     @ManyToMany(mappedBy = "amenities")
+    @Builder.Default
     private List<Hotel> hotels = new ArrayList<>();
 }

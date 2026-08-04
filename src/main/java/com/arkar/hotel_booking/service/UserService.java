@@ -66,7 +66,12 @@ public class UserService {
     }
     private BookingSummaryResponse mapBookingToSummary(Booking booking) {
 
+        String userName = (booking.getUser() != null)
+                ? booking.getUser().getFirstName() + " " + booking.getUser().getLastName()
+                : "Unknown User";
+
         return new BookingSummaryResponse(
+                userName,
                 booking.getId(),
                 booking.getCheckInDate(),
                 booking.getCheckOutDate(),

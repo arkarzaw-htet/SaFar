@@ -171,6 +171,7 @@ public class BookingService {
     private BookingSummaryResponse mapToSummaryResponse(Booking booking) {
 
         return new BookingSummaryResponse(
+                booking.getUser().getFirstName()+" "+booking.getUser().getLastName(),
                 booking.getId(),
                 booking.getCheckInDate(),
                 booking.getCheckOutDate(),

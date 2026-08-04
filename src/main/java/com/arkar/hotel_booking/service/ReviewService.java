@@ -3,6 +3,7 @@ package com.arkar.hotel_booking.service;
 import com.arkar.hotel_booking.dto.review.ReviewResponse;
 import com.arkar.hotel_booking.entity.Review;
 import com.arkar.hotel_booking.repository.ReviewRepository;
+import lombok.AllArgsConstructor;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.stereotype.Service;
@@ -11,11 +12,11 @@ import java.util.List;
 import java.util.Objects;
 
 @Service
-@RequiredArgsConstructor
+@AllArgsConstructor
 public class ReviewService {
 
     private final ReviewRepository reviewRepository;
-    private final RedisTemplate<String, Objects> redisTemplate;
+    private final RedisTemplate<String, Object> redisTemplate;
 
     public Review createReview(Review review) {
         Review saved = reviewRepository.save(review);
@@ -34,7 +35,7 @@ public class ReviewService {
     }
 
     public List<ReviewResponse> getAllReviews(Long id) {
-        return reviewRepository.findById(id).stream().map(this::mapToResponse).toList();
+        return reviewRepository.findByHotelId(id).stream().map(this::mapToResponse).toList();
     }
 
 

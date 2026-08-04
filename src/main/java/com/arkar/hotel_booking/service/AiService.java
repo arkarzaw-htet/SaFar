@@ -4,6 +4,7 @@ import com.arkar.hotel_booking.dto.review.ReviewResponse;
 import com.arkar.hotel_booking.dto.review.ReviewSummaryResponse;
 import com.arkar.hotel_booking.entity.Review;
 import com.arkar.hotel_booking.repository.ReviewRepository;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.stereotype.Service;
@@ -18,26 +19,25 @@ public class AiService {
     private final ChatClient chatClient;
     private final ReviewRepository reviewRepository;
     private final RedisTemplate<String,Object> redisTemplate;
+    private final ObjectMapper objectMapper;
 
     public AiService(ChatClient.Builder builder,
-                     ReviewRepository reviewRepository, RedisTemplate<String,Object> redisTemplate ) {
+                     ReviewRepository reviewRepository,
+                     RedisTemplate<String,Object> redisTemplate,
+                     ObjectMapper objectMapper) {
 
         this.chatClient = builder.build();
         this.reviewRepository = reviewRepository;
         this.redisTemplate = redisTemplate;
+        this.objectMapper = objectMapper;
     }
     public ReviewSummaryResponse getHotelReviewSummary(Long hotelId) {
         String key = "hotel:review_summary:" + hotelId;
 
-
-        ReviewSummaryResponse cached =
-                (ReviewSummaryResponse) redisTemplate
-                        .opsForValue()
-                        .get(key);
-
+        Object cached = redisTemplate.opsForValue().get(key);
 
         if (cached != null) {
-            return cached;
+            return objectMapper.convertValue(cached, ReviewSummaryResponse.class);
         }
 
         List<Review> reviews = reviewRepository.findByHotelId(hotelId);

@@ -9,6 +9,7 @@ import java.time.LocalDate;
 @Data
 @AllArgsConstructor
 public class BookingSummaryResponse {
+    private String userName;
 
     private Long id;
 
