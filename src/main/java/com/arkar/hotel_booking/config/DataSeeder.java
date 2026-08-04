@@ -1,11 +1,9 @@
 package com.arkar.hotel_booking.config;
 
-import com.arkar.hotel_booking.entity.Amenity;
-import com.arkar.hotel_booking.entity.Hotel;
-import com.arkar.hotel_booking.entity.User;
-import com.arkar.hotel_booking.entity.UserRole;
+import com.arkar.hotel_booking.entity.*;
 import com.arkar.hotel_booking.repository.AmenityRepository;
 import com.arkar.hotel_booking.repository.HotelRepository;
+import com.arkar.hotel_booking.repository.ReviewRepository;
 import com.arkar.hotel_booking.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.boot.CommandLineRunner;
@@ -26,6 +24,7 @@ import java.util.Random;
 @Configuration
 @RequiredArgsConstructor
 public class DataSeeder {
+    private final ReviewRepository reviewRepository;
 
     private static final List<String> AMENITY_NAMES = List.of(
             "Free Wi-Fi", "Swimming Pool", "Breakfast Included", "Fitness Center",
@@ -121,7 +120,53 @@ public class DataSeeder {
             hotels.add(hotel);
         }
         hotelRepository.saveAll(hotels);
+        Hotel hotel = hotelRepository.findById(1L).orElse(null);
+
+        if (hotel != null && reviewRepository.count() == 0) {
+
+            List<String> comments = List.of(
+                    "Fantastic location and very friendly staff. Highly recommended!",
+                    "The room was spotless and the bed was extremely comfortable.",
+                    "Breakfast buffet had many delicious choices.",
+                    "Excellent value for money. I would definitely come back.",
+                    "The swimming pool was clean and perfect for relaxing.",
+                    "Check-in was quick and the staff were very professional.",
+                    "Loved the modern rooms and beautiful city view.",
+                    "Wi-Fi was fast enough for work and streaming.",
+                    "Very quiet hotel despite being in the city center.",
+                    "Housekeeping did an excellent job every day.",
+                    "The room was a little smaller than expected.",
+                    "Wi-Fi occasionally disconnected during peak hours.",
+                    "Air conditioning was slightly noisy at night.",
+                    "Breakfast could have offered more vegetarian options.",
+                    "Parking spaces were limited.",
+                    "The elevator was slow during busy hours.",
+                    "The bathroom needed a little maintenance.",
+                    "The pool closed earlier than expected.",
+                    "Some furniture looked slightly outdated.",
+                    "Overall a pleasant stay with only a few minor issues."
+            );
+
+            Random reviewRandom = new Random();
+
+            List<Review> reviews = new ArrayList<>();
+
+            for (String comment : comments) {
+
+                Review review = Review.builder()
+                        .hotel(hotel)
+                        .user(owners.get(reviewRandom.nextInt(owners.size())))
+                        .rating(3 + reviewRandom.nextInt(3)) // 3-5 stars
+                        .comment(comment)
+                        .build();
+
+                reviews.add(review);
+            }
+
+            reviewRepository.saveAll(reviews);
+        }
     }
+
 
     private List<Amenity> selectAmenities(List<Amenity> amenities, Random random) {
         List<Amenity> selection = new ArrayList<>();

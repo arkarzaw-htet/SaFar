@@ -48,7 +48,8 @@ public class SecurityConfig {
                                 "/app.js",
                                 "/favicon.ico",
                                 "/swagger-ui/**",
-                                "/v3/api-docs/**"
+                                "/v3/api-docs/**",
+                                "/reviews"
                         ).permitAll()
                         // Public endpoints
                         .requestMatchers("/auth/register", "/auth/login").permitAll()
