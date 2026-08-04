@@ -26,10 +26,6 @@ public class BookingCreateRequest {
     @Positive(message = "Guest count must be greater than 0")
     private Integer guestCount;
 
-    @NotNull(message = "User ID is required")
-    @Positive(message = "User ID must be positive")
-    private Long userId;
-
     @NotNull(message = "Hotel ID is required")
     @Positive(message = "Hotel ID must be positive")
     private Long hotelId;

@@ -21,6 +21,11 @@ public class ReviewService {
         return reviewRepository.findAll();
     }
 
+    public List<Review> getAllReviews(Long id) {
+        return reviewRepository.findById(id).stream().toList();
+    }
+
+
     public void deleteReview(Long id) {
         reviewRepository.deleteById(id);
     }

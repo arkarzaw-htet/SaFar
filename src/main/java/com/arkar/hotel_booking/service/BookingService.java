@@ -27,10 +27,9 @@ public class BookingService {
     private final UserRepository userRepository;
     private final HotelRepository hotelRepository;
 
-    public BookingResponse createBooking(BookingCreateRequest request) {
+    public BookingResponse createBooking(Long userId, BookingCreateRequest request) {
 
-        User user = userRepository.findById(request.getUserId())
-                .orElseThrow(() -> new RuntimeException("User not found"));
+        User user = getUser(userId);
 
         Hotel hotel = hotelRepository.findById(request.getHotelId())
                 .orElseThrow(() -> new RuntimeException("Hotel not found"));
@@ -45,7 +44,6 @@ public class BookingService {
         if (bookedRooms + request.getRoomsBooked() > hotel.getTotalRooms()) {
             throw new HotelFullyBookedException(hotel.getId());
         }
-
         long nights = ChronoUnit.DAYS.between(
                 request.getCheckInDate(),
                 request.getCheckOutDate()
@@ -78,18 +76,24 @@ public class BookingService {
                 .toList();
     }
 
-    public BookingResponse getBooking(Long id) {
+    public BookingResponse getBooking(Long userId, Long id) {
 
         Booking booking = bookingRepository.findById(id)
                 .orElseThrow(() -> new RuntimeException("Booking not found"));
+        if (!booking.getUser().getId().equals(userId)) {
+            throw new RuntimeException("Access denied");
+        }
 
         return mapToResponse(booking);
     }
 
-    public BookingResponse updateBooking(Long id, BookingUpdateRequest request) {
+    public BookingResponse updateBooking(Long userId, Long id, BookingUpdateRequest request) {
 
         Booking booking = bookingRepository.findById(id)
                 .orElseThrow(() -> new RuntimeException("Booking not found"));
+        if (!booking.getUser().getId().equals(userId)) {
+            throw new RuntimeException("Access denied");
+        }
 
         if (!request.getCheckOutDate().isAfter(request.getCheckInDate())) {
             throw new IllegalArgumentException("Check-out date must be after check-in date");
@@ -125,11 +129,19 @@ public class BookingService {
 
         return mapToResponse(updatedBooking);
     }
+    private User getUser(Long userId) {
 
-    public void cancelBooking(Long id) {
+        return userRepository.findById(userId)
+                .orElseThrow(() -> new RuntimeException("User not found"));
+    }
+
+    public void cancelBooking( Long userId, Long id) {
 
         Booking booking = bookingRepository.findById(id)
                 .orElseThrow(() -> new RuntimeException("Booking not found"));
+        if (!booking.getUser().getId().equals(userId)) {
+            throw new RuntimeException("Access denied");
+        }
 
         booking.setStatus(BookingStatus.CANCELLED);
 
@@ -150,6 +162,11 @@ public class BookingService {
                 booking.getHotel().getId()
         );
     }
+    private Booking getBookingById(Long bookingId) {
+
+        return bookingRepository.findById(bookingId)
+                .orElseThrow(() -> new RuntimeException("Booking not found"));
+    }
 
     private BookingSummaryResponse mapToSummaryResponse(Booking booking) {
 
@@ -159,5 +176,21 @@ public class BookingService {
                 booking.getCheckOutDate(),
                 booking.getStatus()
         );
+    }
+
+    public List<BookingSummaryResponse> getMyBookings(Long userId) {
+        User user = getUser(userId);
+
+        return bookingRepository.findByUser(user)
+                .stream()
+                .map(this::mapToSummaryResponse)
+                .toList();
+    }
+
+    public List<BookingSummaryResponse> getOwnerBookings(Long ownerId) {
+        return bookingRepository.findByHotelOwnerId(ownerId)
+                .stream()
+                .map(this::mapToSummaryResponse)
+                .toList();
     }
 }

@@ -8,14 +8,20 @@ import com.arkar.hotel_booking.dto.hotel.HotelSearchResponse;
 import com.arkar.hotel_booking.entity.Amenity;
 import com.arkar.hotel_booking.entity.Hotel;
 import com.arkar.hotel_booking.entity.BookingStatus;
+import com.arkar.hotel_booking.entity.User;
+import com.arkar.hotel_booking.entity.UserRole;
 import com.arkar.hotel_booking.repository.AmenityRepository;
 import com.arkar.hotel_booking.repository.BookingRepository;
 import com.arkar.hotel_booking.repository.HotelRepository;
+import com.arkar.hotel_booking.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 import org.springframework.http.HttpStatus;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -28,8 +34,15 @@ public class HotelService {
     private final HotelRepository hotelRepository;
     private final AmenityRepository amenityRepository;
     private final BookingRepository bookingRepository;
+    private final UserRepository userRepository;
 
     public HotelResponse createHotel(HotelCreateRequest request) {
+
+        User owner = userRepository.findById(request.getOwnerId())
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST, "Owner does not exist."));
+        if (owner.getRole() != UserRole.OWNER) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "The assigned user must have the OWNER role.");
+        }
 
         Hotel hotel = new Hotel();
 
@@ -46,6 +59,7 @@ public class HotelService {
         hotel.setPricePerNight(request.getPricePerNight());
         hotel.setMaxGuestsPerRoom(request.getMaxGuestsPerRoom());
         hotel.setTotalRooms(request.getTotalRooms());
+        hotel.setOwner(owner);
 
         if (request.getAmenityIds() != null) {
             List<Amenity> amenities =
@@ -78,6 +92,8 @@ public class HotelService {
 
         Hotel hotel = hotelRepository.findById(id)
                 .orElseThrow(() -> new RuntimeException("Hotel not found"));
+
+        assertCanManageHotel(hotel);
 
         hotel.setName(request.getName());
         hotel.setDescription(request.getDescription());
@@ -128,7 +144,13 @@ public class HotelService {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "One or more amenity IDs do not exist.");
         }
 
-        return hotelRepository.searchCandidates(blankToNull(city), blankToNull(country), minPrice, maxPrice, guests, minRating)
+        return hotelRepository.searchCandidates(
+                        blankToEmpty(city),
+                        blankToEmpty(country),
+                        minPrice == null ? BigDecimal.ZERO : minPrice,
+                        maxPrice == null ? new BigDecimal("999999999.99") : maxPrice,
+                        guests == null ? 0 : guests,
+                        minRating == null ? 0 : minRating)
                 .stream()
                 .filter(hotel -> hotel.getAmenities().stream().map(Amenity::getId).collect(java.util.stream.Collectors.toSet()).containsAll(requiredAmenityIds))
                 .map(hotel -> mapToSearchResponse(hotel, checkIn, checkOut, roomsRequested == null ? 1 : roomsRequested))
@@ -158,6 +180,7 @@ public class HotelService {
                 hotel.getPricePerNight(),
                 hotel.getMaxGuestsPerRoom(),
                 hotel.getTotalRooms(),
+                hotel.getOwner().getId(),
                 amenityIds
         );
     }
@@ -204,7 +227,22 @@ public class HotelService {
         }
     }
 
-    private String blankToNull(String value) {
-        return value == null || value.isBlank() ? null : value.trim();
+    private String blankToEmpty(String value) {
+        return value == null || value.isBlank() ? "" : value.trim();
+    }
+
+    private void assertCanManageHotel(Hotel hotel) {
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+        boolean isAdmin = authentication.getAuthorities().stream()
+                .anyMatch(authority -> authority.getAuthority().equals("ROLE_ADMIN"));
+        if (isAdmin) {
+            return;
+        }
+
+        if (!(authentication.getPrincipal() instanceof Long userId)
+                || hotel.getOwner() == null
+                || !hotel.getOwner().getId().equals(userId)) {
+            throw new AccessDeniedException("You can update only hotels assigned to your owner account.");
+        }
     }
 }

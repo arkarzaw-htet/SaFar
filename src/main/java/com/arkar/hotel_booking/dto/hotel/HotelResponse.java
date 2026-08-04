@@ -39,5 +39,7 @@ public class HotelResponse {
 
     private Integer totalRooms;
 
+    private Long ownerId;
+
     private List<Long> amenityIds;
 }

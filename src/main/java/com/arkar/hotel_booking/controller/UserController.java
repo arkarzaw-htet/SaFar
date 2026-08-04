@@ -9,6 +9,7 @@ import com.arkar.hotel_booking.service.UserService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.security.access.prepost.PreAuthorize;
 
 import java.util.List;
 
@@ -23,11 +24,13 @@ public class UserController {
         return userService.getUserBookings(id);
     }
     @PostMapping
+    @PreAuthorize("hasRole('ADMIN')")
     public UserResponse createUser(@Valid @RequestBody UserCreateRequest user) {
         return userService.createUser(user);
     }
 
     @GetMapping
+    @PreAuthorize("hasRole('ADMIN')")
     public List<UserResponse> getAllUsers() {
         return userService.getAllUsers();
     }
@@ -38,7 +41,14 @@ public class UserController {
     }
 
     @DeleteMapping("/{id}")
+    @PreAuthorize("hasRole('ADMIN')")
     public void deleteUser(@PathVariable Long id) {
         userService.deleteUser(id);
+    }
+
+    @PatchMapping("/{id}/promote-owner")
+    @PreAuthorize("hasRole('ADMIN')")
+    public UserResponse promoteToOwner(@PathVariable Long id) {
+        return userService.promoteToOwner(id);
     }
 }

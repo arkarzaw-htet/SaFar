@@ -23,6 +23,10 @@ public class ReviewController {
     public List<Review> getAllReviews() {
         return reviewService.getAllReviews();
     }
+    @GetMapping
+    public List<Review> getReviewsById(@RequestParam Long id) {
+        return reviewService.getAllReviews(id);
+    }
 
     @DeleteMapping("/{id}")
     public void deleteReview(@PathVariable Long id) {

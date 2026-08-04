@@ -1,13 +1,11 @@
 package com.arkar.hotel_booking.controller;
 
-import com.arkar.hotel_booking.dto.hotel.HotelCreateRequest;
-import com.arkar.hotel_booking.dto.hotel.HotelResponse;
-import com.arkar.hotel_booking.dto.hotel.HotelSummaryResponse;
-import com.arkar.hotel_booking.dto.hotel.HotelUpdateRequest;
+import com.arkar.hotel_booking.dto.hotel.*;
 import com.arkar.hotel_booking.service.HotelService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.security.access.prepost.PreAuthorize;
 
 import java.util.List;
 import java.math.BigDecimal;
@@ -21,6 +19,7 @@ public class HotelController {
     private final HotelService hotelService;
 
     @PostMapping
+    @PreAuthorize("hasRole('ADMIN')")
     public HotelResponse createHotel(@Valid @RequestBody HotelCreateRequest request) {
         return hotelService.createHotel(request);
     }
@@ -31,7 +30,7 @@ public class HotelController {
     }
 
     @GetMapping("/search")
-    public List<com.arkar.hotel_booking.dto.hotel.HotelSearchResponse> searchHotels(
+    public List<HotelSearchResponse> searchHotels(
             @RequestParam(required = false) String city,
             @RequestParam(required = false) String country,
             @RequestParam(required = false) BigDecimal minPrice,
@@ -53,6 +52,7 @@ public class HotelController {
     }
 
     @PutMapping("/{id}")
+    @PreAuthorize("hasAnyRole('ADMIN', 'OWNER')")
     public HotelResponse updateHotel(
             @PathVariable Long id,
             @Valid @RequestBody HotelUpdateRequest request
@@ -61,6 +61,7 @@ public class HotelController {
     }
 
     @DeleteMapping("/{id}")
+    @PreAuthorize("hasRole('ADMIN')")
     public void deleteHotel(@PathVariable Long id) {
         hotelService.deleteHotel(id);
     }

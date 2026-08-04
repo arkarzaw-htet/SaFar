@@ -50,6 +50,10 @@ public class Hotel {
     @Column(nullable = false)
     private Integer totalRooms;
 
+    @ManyToOne
+    @JoinColumn(name = "owner_id")
+    private User owner;
+
     @OneToMany(mappedBy = "hotel", cascade = CascadeType.ALL)
     private List<Review> reviews = new ArrayList<>();
 

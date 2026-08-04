@@ -24,9 +24,9 @@ public class User {
 
     private String lastName;
 
-    @Enumerated(EnumType.STRING)
+    @Convert(converter = UserRoleConverter.class)
     @Column(nullable = false)
-    private UserRole role = UserRole.GUEST;  // Default to GUEST
+    private UserRole role = UserRole.USER;
 
     @Column(unique = true, nullable = false)
     private String email;

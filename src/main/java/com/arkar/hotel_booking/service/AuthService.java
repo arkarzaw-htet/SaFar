@@ -28,8 +28,7 @@ public class AuthService {
             throw new EmailAlreadyExistsException("Email already exists.");
         }
 
-        // Determine role: default to GUEST unless specified
-        UserRole role =  UserRole.GUEST;
+        UserRole role = UserRole.USER;
 
         User user = new User();
         user.setFirstName(request.getFirstName());

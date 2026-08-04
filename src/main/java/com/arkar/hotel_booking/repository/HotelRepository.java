@@ -12,12 +12,12 @@ public interface HotelRepository extends JpaRepository<Hotel, Long> {
 
     @Query("""
             select h from Hotel h
-            where (:city is null or lower(h.city) like lower(concat('%', :city, '%')))
-              and (:country is null or lower(h.country) like lower(concat('%', :country, '%')))
-              and (:minPrice is null or h.pricePerNight >= :minPrice)
-              and (:maxPrice is null or h.pricePerNight <= :maxPrice)
-              and (:guests is null or h.maxGuestsPerRoom >= :guests)
-              and (:minRating is null or h.starRating >= :minRating)
+            where lower(h.city) like lower(concat('%', :city, '%'))
+              and lower(h.country) like lower(concat('%', :country, '%'))
+              and h.pricePerNight >= :minPrice
+              and h.pricePerNight <= :maxPrice
+              and h.maxGuestsPerRoom >= :guests
+              and h.starRating >= :minRating
             order by h.pricePerNight asc, h.id asc
             """)
     List<Hotel> searchCandidates(

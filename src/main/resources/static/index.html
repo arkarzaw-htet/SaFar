@@ -1,0 +1,364 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SaFar - Book Hotels, Resorts & Unique Stays</title>
+    <meta name="description" content="Find the best deals on hotels, resorts, and vacation rentals worldwide with SaFar.">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <!-- Top Navigation Bar -->
+    <header class="navbar">
+        <div class="nav-container">
+            <div class="nav-brand" id="brand-logo">
+                <span class="brand-icon">✈️</span>
+                <div class="brand-text">
+                    <span class="brand-name">SaFar</span>
+                    <span class="brand-tagline">Hotels & Resorts</span>
+                </div>
+            </div>
+
+            <nav class="nav-links">
+                <a href="#" class="nav-link active" id="nav-explore">Explore Hotels</a>
+                <a href="#" class="nav-link" id="nav-my-bookings">My Bookings</a>
+                <a href="#" class="nav-link" id="nav-admin" style="display: none;">Admin Portal</a>
+            </nav>
+
+            <div class="nav-user-actions" id="user-actions">
+                <button type="button" class="btn btn-outline-light" id="btn-login-modal">Sign In</button>
+                <button type="button" class="btn btn-primary-agoda" id="btn-register-modal">Create Account</button>
+            </div>
+
+            <!-- Logged In Dropdown -->
+            <div class="user-profile-menu" id="user-profile-menu" style="display: none;">
+                <div class="avatar" id="user-avatar">U</div>
+                <div class="user-info-text">
+                    <span class="user-name" id="user-display-name">User</span>
+                    <span class="user-role" id="user-display-role">Guest</span>
+                </div>
+                <button type="button" class="btn btn-sm btn-outline-danger" id="btn-logout">Logout</button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Hero Search Section (Agoda Banner Style) -->
+    <section class="hero-banner">
+        <div class="hero-overlay"></div>
+        <div class="hero-content">
+            <h1 class="hero-title">Find Your Perfect Stay Worldwide</h1>
+            <p class="hero-subtitle">Discover luxury hotels, beachfront resorts, and cozy city apartments at the best rates.</p>
+
+            <!-- Agoda Floating Search Card -->
+            <div class="search-card">
+                <div class="search-grid">
+                    <!-- Destination -->
+                    <div class="search-field">
+                        <label><span class="field-icon">📍</span> Destination</label>
+                        <input type="text" id="search-city" placeholder="City or Country (e.g. Miami, Paris)" />
+                    </div>
+
+                    <!-- Dates -->
+                    <div class="search-field">
+                        <label><span class="field-icon">📅</span> Check-in</label>
+                        <input type="date" id="search-checkin" />
+                    </div>
+                    <div class="search-field">
+                        <label><span class="field-icon">📅</span> Check-out</label>
+                        <input type="date" id="search-checkout" />
+                    </div>
+
+                    <!-- Guests & Rooms -->
+                    <div class="search-field">
+                        <label><span class="field-icon">👥</span> Guests & Rooms</label>
+                        <div class="guests-selector">
+                            <select id="search-guests">
+                                <option value="1">1 Guest</option>
+                                <option value="2" selected>2 Guests</option>
+                                <option value="3">3 Guests</option>
+                                <option value="4">4+ Guests</option>
+                            </select>
+                            <select id="search-rooms">
+                                <option value="1" selected>1 Room</option>
+                                <option value="2">2 Rooms</option>
+                                <option value="3">3 Rooms</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="search-actions">
+                    <button type="button" class="btn btn-search" id="btn-search-hotels">
+                        <span class="btn-icon">🔍</span> Search Available Hotels
+                    </button>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Main Results Workspace -->
+    <main class="main-layout" id="main-view">
+        <!-- Sidebar Filters -->
+        <aside class="filters-sidebar">
+            <div class="filter-card">
+                <div class="filter-header">
+                    <h3>Filter Results</h3>
+                    <button type="button" class="btn-reset" id="btn-reset-filters">Reset</button>
+                </div>
+
+                <!-- Price Filter -->
+                <div class="filter-group">
+                    <label class="filter-title">Price Per Night</label>
+                    <div class="price-inputs">
+                        <input type="number" id="filter-min-price" placeholder="Min $" min="0">
+                        <span>-</span>
+                        <input type="number" id="filter-max-price" placeholder="Max $" min="0">
+                    </div>
+                </div>
+
+                <!-- Star Rating Filter -->
+                <div class="filter-group">
+                    <label class="filter-title">Minimum Rating</label>
+                    <div class="star-rating-select">
+                        <button class="star-btn active" data-stars="0">All</button>
+                        <button class="star-btn" data-stars="3">3★+</button>
+                        <button class="star-btn" data-stars="4">4★+</button>
+                        <button class="star-btn" data-stars="5">5★ Only</button>
+                    </div>
+                </div>
+
+                <!-- Amenities Filter -->
+                <div class="filter-group">
+                    <label class="filter-title">Popular Amenities</label>
+                    <div class="checkbox-list">
+                        <label class="checkbox-item">
+                            <input type="checkbox" class="filter-amenity" value="1"> 📶 Free High-Speed WiFi
+                        </label>
+                        <label class="checkbox-item">
+                            <input type="checkbox" class="filter-amenity" value="2"> 🏊 Swimming Pool
+                        </label>
+                        <label class="checkbox-item">
+                            <input type="checkbox" class="filter-amenity" value="3"> 🧘 Spa & Wellness
+                        </label>
+                        <label class="checkbox-item">
+                            <input type="checkbox" class="filter-amenity" value="4"> 🏋️ Fitness Center
+                        </label>
+                        <label class="checkbox-item">
+                            <input type="checkbox" class="filter-amenity" value="5"> 🍳 Free Breakfast
+                        </label>
+                    </div>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Hotels Cards Section -->
+        <section class="hotels-container">
+            <div class="results-bar">
+                <h2 id="results-count-title">Featured Properties</h2>
+                <div class="sort-selector">
+                    <span>Sort by:</span>
+                    <select id="sort-hotels">
+                        <option value="recommended">Recommended</option>
+                        <option value="price-low">Price: Low to High</option>
+                        <option value="price-high">Price: High to Low</option>
+                        <option value="rating">Highest Rated</option>
+                    </select>
+                </div>
+            </div>
+
+            <!-- Grid of Hotels -->
+            <div class="hotels-grid" id="hotels-grid">
+                <!-- Loading State placeholder -->
+                <div class="loading-state">
+                    <div class="spinner"></div>
+                    <p>Fetching best hotel deals...</p>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- My Bookings View (Hidden by default) -->
+    <main class="main-layout" id="my-bookings-view" style="display: none;">
+        <div class="bookings-container">
+            <div class="page-title-bar">
+                <h2>My Hotel Bookings</h2>
+                <p>Manage your active reservations and trip history.</p>
+            </div>
+            <div class="bookings-list" id="bookings-list">
+                <!-- Bookings rendered here -->
+            </div>
+        </div>
+    </main>
+
+    <!-- Hotel Details & Booking Modal -->
+    <div class="modal-backdrop" id="hotel-modal" style="display: none;">
+        <div class="modal-dialog modal-lg">
+            <button class="modal-close" id="btn-close-hotel-modal">&times;</button>
+            <div class="modal-content" id="hotel-modal-body">
+                <!-- Loaded dynamically by JS -->
+            </div>
+        </div>
+    </div>
+
+    <!-- Auth Modal (Sign In / Register) -->
+    <div class="modal-backdrop" id="auth-modal" style="display: none;">
+        <div class="modal-dialog modal-sm">
+            <button class="modal-close" id="btn-close-auth-modal">&times;</button>
+            <div class="modal-content">
+                <div class="auth-tabs">
+                    <button class="auth-tab active" id="tab-login">Sign In</button>
+                    <button class="auth-tab" id="tab-register">Register</button>
+                </div>
+
+                <!-- Login Form -->
+                <form id="form-login" class="auth-form active">
+                    <div class="form-group">
+                        <label>Email Address</label>
+                        <input type="email" id="login-email" placeholder="name@example.com" required />
+                    </div>
+                    <div class="form-group">
+                        <label>Password</label>
+                        <input type="password" id="login-password" placeholder="••••••••" required />
+                    </div>
+                    <div class="auth-error" id="login-error"></div>
+                    <button type="submit" class="btn btn-primary-agoda btn-block">Sign In to SaFar</button>
+                </form>
+
+                <!-- Register Form -->
+                <form id="form-register" class="auth-form">
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>First Name</label>
+                            <input type="text" id="reg-firstname" placeholder="John" required />
+                        </div>
+                        <div class="form-group">
+                            <label>Last Name</label>
+                            <input type="text" id="reg-lastname" placeholder="Doe" required />
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label>Email Address</label>
+                        <input type="email" id="reg-email" placeholder="john.doe@example.com" required />
+                    </div>
+                    <div class="form-group">
+                        <label>Password</label>
+                        <input type="password" id="reg-password" placeholder="Min 8 characters" required />
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>Phone Number</label>
+                            <input type="text" id="reg-phone" placeholder="+1234567890" required />
+                        </div>
+                        <div class="form-group">
+                            <label>Country</label>
+                            <input type="text" id="reg-country" placeholder="United States" required />
+                        </div>
+                    </div>
+                    <div class="auth-error" id="reg-error"></div>
+                    <button type="submit" class="btn btn-primary-agoda btn-block">Create Account</button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Admin Portal Modal -->
+    <div class="modal-backdrop" id="admin-modal" style="display: none;">
+        <div class="modal-dialog modal-lg">
+            <button class="modal-close" id="btn-close-admin-modal">&times;</button>
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h2>Admin Property Management</h2>
+                </div>
+                <div class="admin-tabs">
+                    <button class="admin-tab active" id="tab-add-hotel">Add New Hotel</button>
+                    <button class="admin-tab" id="tab-manage-users">Manage Users</button>
+                </div>
+
+                <!-- Add Hotel Form -->
+                <form id="form-add-hotel" class="admin-panel active">
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>Hotel Name</label>
+                            <input type="text" id="hotel-name" placeholder="Grand Luxury Resort" required />
+                        </div>
+                        <div class="form-group">
+                            <label>Star Rating (1-5)</label>
+                            <select id="hotel-stars">
+                                <option value="5" selected>5 Stars</option>
+                                <option value="4">4 Stars</option>
+                                <option value="3">3 Stars</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label>Description</label>
+                        <textarea id="hotel-description" rows="3" placeholder="Describe the hotel's atmosphere, rooms, and location..." required></textarea>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>Address</label>
+                            <input type="text" id="hotel-address" placeholder="123 Ocean Drive" required />
+                        </div>
+                        <div class="form-group">
+                            <label>City</label>
+                            <input type="text" id="hotel-city" placeholder="Miami" required />
+                        </div>
+                        <div class="form-group">
+                            <label>Country</label>
+                            <input type="text" id="hotel-country" placeholder="United States" required />
+                        </div>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>Price Per Night ($)</label>
+                            <input type="number" step="0.01" id="hotel-price" placeholder="199.99" required />
+                        </div>
+                        <div class="form-group">
+                            <label>Total Rooms</label>
+                            <input type="number" id="hotel-rooms" placeholder="50" required />
+                        </div>
+                        <div class="form-group">
+                            <label>Max Guests/Room</label>
+                            <input type="number" id="hotel-max-guests" placeholder="4" required />
+                        </div>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>Check-in Time</label>
+                            <input type="time" id="hotel-checkin-time" value="14:00" required />
+                        </div>
+                        <div class="form-group">
+                            <label>Check-out Time</label>
+                            <input type="time" id="hotel-checkout-time" value="11:00" required />
+                        </div>
+                        <div class="form-group">
+                            <label>Owner User ID</label>
+                            <input type="number" id="hotel-owner-id" value="1" required />
+                        </div>
+                    </div>
+                    <button type="submit" class="btn btn-primary-agoda btn-block">Publish Hotel Listing</button>
+                </form>
+
+                <!-- Users List Panel -->
+                <div id="panel-manage-users" class="admin-panel">
+                    <div id="users-admin-list">
+                        <!-- Loaded dynamically -->
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Footer -->
+    <footer class="footer">
+        <div class="footer-container">
+            <p>&copy; 2026 SaFar Hotel Bookings. All rights reserved.</p>
+        </div>
+    </footer>
+
+    <script src="app.js"></script>
+</body>
+</html>

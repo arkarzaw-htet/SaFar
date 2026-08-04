@@ -1,5 +1,6 @@
 package com.arkar.hotel_booking.dto.user;
 
+import com.arkar.hotel_booking.entity.UserRole;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
@@ -24,4 +25,6 @@ public class UserResponse {
     private String country;
 
     private LocalDateTime createdAt;
+    private UserRole role;
+
 }

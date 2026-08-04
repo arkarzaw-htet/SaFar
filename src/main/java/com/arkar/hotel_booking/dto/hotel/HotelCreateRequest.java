@@ -67,6 +67,10 @@ public class HotelCreateRequest {
     @Min(value = 1, message = "Total rooms must be at least 1")
     private Integer totalRooms;
 
+    @NotNull(message = "Owner ID is required")
+    @Positive(message = "Owner ID must be positive")
+    private Long ownerId;
+
     @NotNull(message = "Amenities list cannot be null")
     private List<@Positive(message = "Amenity ID must be positive") Long> amenityIds;
 }
