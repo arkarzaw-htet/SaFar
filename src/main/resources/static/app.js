@@ -10,9 +10,10 @@ document.addEventListener('DOMContentLoaded', () => {
     let currentHotels = [];
     let selectedHotel = null;
 
-    // DOM Elements
+    // DOM Elements: Navigation
     const navExplore = document.getElementById('nav-explore');
     const navMyBookings = document.getElementById('nav-my-bookings');
+    const navOwner = document.getElementById('nav-owner');
     const navAdmin = document.getElementById('nav-admin');
     const userActions = document.getElementById('user-actions');
     const userProfileMenu = document.getElementById('user-profile-menu');
@@ -21,11 +22,14 @@ document.addEventListener('DOMContentLoaded', () => {
     const userAvatar = document.getElementById('user-avatar');
     const btnLogout = document.getElementById('btn-logout');
 
+    // DOM Elements: Views
     const mainView = document.getElementById('main-view');
     const myBookingsView = document.getElementById('my-bookings-view');
+    const ownerBookingsView = document.getElementById('owner-bookings-view');
     const hotelsGrid = document.getElementById('hotels-grid');
     const resultsCountTitle = document.getElementById('results-count-title');
     const bookingsList = document.getElementById('bookings-list');
+    const ownerBookingsList = document.getElementById('owner-bookings-list');
 
     // Search Controls
     const searchCity = document.getElementById('search-city');
@@ -69,7 +73,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const panelManageUsers = document.getElementById('panel-manage-users');
     const usersAdminList = document.getElementById('users-admin-list');
 
-    // Initialize Default Dates (Today & +3 Days)
+    // Initialize Default Search Dates (Today & +3 Days)
     const today = new Date();
     const futureDate = new Date();
     futureDate.setDate(today.getDate() + 3);
@@ -81,14 +85,13 @@ document.addEventListener('DOMContentLoaded', () => {
     updateUserAuthState();
     loadAllHotels();
 
-    // Event Listeners: Navigation
+    // Event Listeners: Navigation Tabs
     navExplore.addEventListener('click', (e) => {
         e.preventDefault();
-        navExplore.classList.add('active');
-        navMyBookings.classList.remove('active');
-        if (navAdmin) navAdmin.classList.remove('active');
+        setActiveTab(navExplore);
         mainView.style.display = 'grid';
         myBookingsView.style.display = 'none';
+        ownerBookingsView.style.display = 'none';
     });
 
     navMyBookings.addEventListener('click', (e) => {
@@ -97,19 +100,40 @@ document.addEventListener('DOMContentLoaded', () => {
             openAuthModal('login');
             return;
         }
-        navExplore.classList.remove('active');
-        navMyBookings.classList.add('active');
-        if (navAdmin) navAdmin.classList.remove('active');
+        setActiveTab(navMyBookings);
         mainView.style.display = 'none';
         myBookingsView.style.display = 'block';
+        ownerBookingsView.style.display = 'none';
         loadUserBookings();
     });
+
+    if (navOwner) {
+        navOwner.addEventListener('click', (e) => {
+            e.preventDefault();
+            if (!jwtToken || !currentUser) {
+                openAuthModal('login');
+                return;
+            }
+            setActiveTab(navOwner);
+            mainView.style.display = 'none';
+            myBookingsView.style.display = 'none';
+            ownerBookingsView.style.display = 'block';
+            loadOwnerBookings();
+        });
+    }
 
     if (navAdmin) {
         navAdmin.addEventListener('click', (e) => {
             e.preventDefault();
             adminModal.style.display = 'flex';
         });
+    }
+
+    function setActiveTab(activeNav) {
+        [navExplore, navMyBookings, navOwner, navAdmin].forEach(nav => {
+            if (nav) nav.classList.remove('active');
+        });
+        if (activeNav) activeNav.classList.add('active');
     }
 
     // Auth Modals Toggle
@@ -142,7 +166,7 @@ document.addEventListener('DOMContentLoaded', () => {
         navExplore.click();
     });
 
-    // Star Filters
+    // Star Rating Filters
     starBtns.forEach(btn => {
         btn.addEventListener('click', () => {
             starBtns.forEach(b => b.classList.remove('active'));
@@ -182,19 +206,18 @@ document.addEventListener('DOMContentLoaded', () => {
 
             if (!res.ok) {
                 const errData = await res.json().catch(() => ({}));
-                throw new Error(errData.message || 'Invalid email or password credentials');
+                throw new Error(errData.message || 'Invalid credentials');
             }
 
             const data = await res.json();
             jwtToken = data.token;
             localStorage.setItem('safar_jwt_token', jwtToken);
 
-            // Fetch user profile or infer info
             currentUser = {
-                id: data.id || extractUserIdFromToken(jwtToken) || 1,
-                email: email,
-                firstName: data.firstName || email.split('@')[0],
-                lastName: data.lastName || '',
+                id: data.userId || extractUserIdFromToken(jwtToken) || 1,
+                email: data.email || email,
+                firstName: email.split('@')[0],
+                lastName: '',
                 role: data.role || 'USER'
             };
             localStorage.setItem('safar_user_info', JSON.stringify(currentUser));
@@ -228,7 +251,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
             if (!res.ok) {
                 const errData = await res.json().catch(() => ({}));
-                throw new Error(errData.message || 'Registration failed. Please check form inputs.');
+                throw new Error(errData.message || 'Registration failed.');
             }
 
             const data = await res.json();
@@ -236,11 +259,11 @@ document.addEventListener('DOMContentLoaded', () => {
             localStorage.setItem('safar_jwt_token', jwtToken);
 
             currentUser = {
-                id: data.id || 1,
+                id: data.userId || 1,
                 email: payload.email,
                 firstName: payload.firstName,
                 lastName: payload.lastName,
-                role: 'USER'
+                role: data.role || 'USER'
             };
             localStorage.setItem('safar_user_info', JSON.stringify(currentUser));
 
@@ -314,17 +337,19 @@ document.addEventListener('DOMContentLoaded', () => {
             userActions.style.display = 'none';
             userProfileMenu.style.display = 'flex';
             userDisplayName.textContent = `${currentUser.firstName} ${currentUser.lastName}`.trim();
-            userDisplayRole.textContent = currentUser.role || 'Guest';
+            userDisplayRole.textContent = currentUser.role || 'USER';
             userAvatar.textContent = (currentUser.firstName || 'U')[0].toUpperCase();
 
-            if (currentUser.role === 'ADMIN' || currentUser.role === 'ROLE_ADMIN') {
-                if (navAdmin) navAdmin.style.display = 'inline-block';
-            } else {
-                if (navAdmin) navAdmin.style.display = 'none';
-            }
+            const role = (currentUser.role || '').toUpperCase();
+            const isOwner = role.includes('OWNER');
+            const isAdmin = role.includes('ADMIN');
+
+            if (navOwner) navOwner.style.display = (isOwner || isAdmin) ? 'inline-block' : 'none';
+            if (navAdmin) navAdmin.style.display = isAdmin ? 'inline-block' : 'none';
         } else {
             userActions.style.display = 'flex';
             userProfileMenu.style.display = 'none';
+            if (navOwner) navOwner.style.display = 'none';
             if (navAdmin) navAdmin.style.display = 'none';
         }
     }
@@ -353,7 +378,7 @@ document.addEventListener('DOMContentLoaded', () => {
             currentHotels = await res.json();
             renderHotelsList(currentHotels);
         } catch (err) {
-            hotelsGrid.innerHTML = `<p class="loading-state">Error loading hotels. Make sure Spring Boot backend is running at ${BASE_URL}</p>`;
+            hotelsGrid.innerHTML = `<p class="loading-state">Error loading hotels. Make sure backend is running at ${BASE_URL}</p>`;
         }
     }
 
@@ -404,7 +429,7 @@ document.addEventListener('DOMContentLoaded', () => {
             currentHotels = await res.json();
             renderHotelsList(currentHotels);
         } catch (err) {
-            hotelsGrid.innerHTML = `<p class="loading-state">No matching hotels found or server error.</p>`;
+            hotelsGrid.innerHTML = `<div class="loading-state"><h3>No matching hotels found</h3><p>Try adjusting your search criteria.</p></div>`;
         }
     }
 
@@ -416,7 +441,7 @@ document.addEventListener('DOMContentLoaded', () => {
             return;
         }
 
-        // Apply Client-Side Sort
+        // Client-Side Sorting
         const sortVal = sortHotels.value;
         const sorted = [...hotels];
         if (sortVal === 'price-low') sorted.sort((a, b) => (a.pricePerNight || a.minPrice) - (b.pricePerNight || b.minPrice));
@@ -425,7 +450,6 @@ document.addEventListener('DOMContentLoaded', () => {
 
         resultsCountTitle.textContent = `${sorted.length} Properties Available`;
 
-        // Unsplash luxury hotel background images pool
         const images = [
             'https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&w=600&q=80',
             'https://images.unsplash.com/photo-1582719478250-c89cae4dc85b?auto=format&fit=crop&w=600&q=80',
@@ -462,20 +486,19 @@ document.addEventListener('DOMContentLoaded', () => {
                         <div class="rating-badge">
                             <div>
                                 <div style="font-size: 0.85rem; font-weight: 700;">Exceptional</div>
-                                <div style="font-size: 0.7rem; color: var(--text-muted);">From 120 reviews</div>
+                                <div style="font-size: 0.7rem; color: var(--text-muted);">Guest Favorite</div>
                             </div>
                             <span class="rating-score">9.2</span>
                         </div>
                         <div>
                             <div class="price-tag">$${price.toFixed(2)}</div>
-                            <div class="price-sub">per night (excl. taxes)</div>
+                            <div class="price-sub">per night</div>
                             <button type="button" class="btn btn-primary-agoda btn-sm btn-view-hotel" data-id="${hotel.id}" style="margin-top: 0.75rem; width: 100%;">View & Book</button>
                         </div>
                     </div>
                 </div>`;
         }).join('');
 
-        // Attach Click to "View & Book" Buttons
         document.querySelectorAll('.btn-view-hotel').forEach(btn => {
             btn.addEventListener('click', () => {
                 const id = btn.getAttribute('data-id');
@@ -488,17 +511,50 @@ document.addEventListener('DOMContentLoaded', () => {
     async function openHotelDetailsModal(hotelId) {
         hotelModal.style.display = 'flex';
         const modalBody = document.getElementById('hotel-modal-body');
-        modalBody.innerHTML = `<div class="loading-state"><div class="spinner"></div><p>Fetching property details & pricing...</p></div>`;
+        modalBody.innerHTML = `<div class="loading-state"><div class="spinner"></div><p>Loading hotel information & reviews...</p></div>`;
 
         try {
             const res = await fetch(`${BASE_URL}/hotels/${hotelId}`);
             if (!res.ok) throw new Error('Could not load hotel details');
             selectedHotel = await res.json();
 
-            // Fetch reviews
+            // Fetch Reviews
             const reviewsRes = await fetch(`${BASE_URL}/reviews`);
             const allReviews = reviewsRes.ok ? await reviewsRes.json() : [];
             const hotelReviews = allReviews.filter(r => r.hotel && r.hotel.id == hotelId);
+
+            // Fetch AI Review Summary
+            let aiSummaryHtml = '';
+            try {
+                const aiRes = await fetch(`${BASE_URL}/reviews/${hotelId}/summary`);
+                if (aiRes.ok) {
+                    const summary = await aiRes.json();
+                    if (summary && summary.sentiment && summary.sentiment !== 'Review Not Found') {
+                        const strengths = (summary.strengths || []).map(s => `<li>✓ ${escapeHtml(s)}</li>`).join('');
+                        const weaknesses = (summary.weaknesses || []).map(w => `<li>• ${escapeHtml(w)}</li>`).join('');
+                        
+                        aiSummaryHtml = `
+                            <div class="ai-insight-box">
+                                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.75rem;">
+                                    <span class="ai-badge">✨ Spring AI Insight</span>
+                                    <span style="font-size: 0.85rem; font-weight: 700; color: #6366f1;">${escapeHtml(summary.sentiment)} (${summary.averageRating}/5)</span>
+                                </div>
+                                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; font-size: 0.85rem;">
+                                    <div>
+                                        <strong style="color: #166534; display: block; margin-bottom: 0.25rem;">Key Strengths:</strong>
+                                        <ul style="list-style: none; padding: 0; margin: 0; color: var(--text-main);">${strengths || '<li>Consistently high guest satisfaction</li>'}</ul>
+                                    </div>
+                                    <div>
+                                        <strong style="color: #991b1b; display: block; margin-bottom: 0.25rem;">Considerations:</strong>
+                                        <ul style="list-style: none; padding: 0; margin: 0; color: var(--text-muted);">${weaknesses || '<li>No major issues reported</li>'}</ul>
+                                    </div>
+                                </div>
+                            </div>`;
+                    }
+                }
+            } catch (aiErr) {
+                console.log('AI Summary unavailable');
+            }
 
             const price = selectedHotel.pricePerNight || 200.00;
             const stars = '★'.repeat(selectedHotel.starRating || 5);
@@ -510,6 +566,8 @@ document.addEventListener('DOMContentLoaded', () => {
                         <p style="color: var(--text-muted); font-size: 0.9rem; margin-bottom: 1rem;">📍 ${escapeHtml(selectedHotel.address)}, ${escapeHtml(selectedHotel.city)}, ${escapeHtml(selectedHotel.country)}</p>
 
                         <div style="border-radius: var(--border-radius-md); overflow: hidden; height: 260px; background: url('https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&w=1000&q=80') center/cover; margin-bottom: 1.5rem;"></div>
+
+                        ${aiSummaryHtml}
 
                         <h3 style="font-size: 1.1rem; font-weight: 700; margin-bottom: 0.5rem;">About Property</h3>
                         <p style="font-size: 0.95rem; color: var(--text-main); line-height: 1.6; margin-bottom: 1.5rem;">${escapeHtml(selectedHotel.description)}</p>
@@ -656,7 +714,7 @@ document.addEventListener('DOMContentLoaded', () => {
                         throw new Error(bErr.message || 'Room reservation failed.');
                     }
 
-                    alert('🎉 Reservation Confirmed! You can manage your trips under "My Bookings".');
+                    alert('🎉 Reservation Confirmed! Redirecting to your bookings list.');
                     hotelModal.style.display = 'none';
                     navMyBookings.click();
                 } catch (err) {
@@ -665,17 +723,17 @@ document.addEventListener('DOMContentLoaded', () => {
             });
 
         } catch (err) {
-            modalBody.innerHTML = `<p style="color: red;">Failed to load hotel details.</p>`;
+            modalBody.innerHTML = `<p style="color: red; padding: 2rem;">Failed to load hotel details.</p>`;
         }
     }
 
-    // API: Fetch User's Bookings
+    // API: Fetch Logged-in User's Bookings
     async function loadUserBookings() {
         if (!currentUser) return;
         bookingsList.innerHTML = `<div class="loading-state"><div class="spinner"></div><p>Fetching your hotel reservations...</p></div>`;
 
         try {
-            const res = await fetch(`${BASE_URL}/users/${currentUser.id}/bookings`, {
+            const res = await fetch(`${BASE_URL}/bookings/me`, {
                 headers: { 'Authorization': `Bearer ${jwtToken}` }
             });
 
@@ -683,22 +741,27 @@ document.addEventListener('DOMContentLoaded', () => {
             const bookings = await res.json();
 
             if (bookings.length === 0) {
-                bookingsList.innerHTML = `<div class="loading-state"><h3>No active bookings found</h3><p>Explore hotels and book your next dream vacation on SaFar!</p></div>`;
+                bookingsList.innerHTML = `<div class="loading-state"><h3>No active bookings found</h3><p>Explore available hotels and book your next trip!</p></div>`;
                 return;
             }
 
-            bookingsList.innerHTML = bookings.map(b => `
-                <div class="booking-card">
-                    <div class="booking-info">
-                        <h3>Hotel Booking #${b.id}</h3>
-                        <div class="booking-dates">📅 Check-in: <strong>${b.checkInDate}</strong> → Check-out: <strong>${b.checkOutDate}</strong></div>
-                        <div style="font-size: 0.85rem; color: var(--text-muted); margin-top: 0.2rem;">Guests: ${b.guestCount} | Rooms: ${b.roomsBooked || 1}</div>
-                        <div class="booking-price">$${(b.totalAmount || b.totalPrice || 250.00).toFixed(2)}</div>
-                    </div>
-                    <div>
-                        <button type="button" class="btn btn-sm btn-outline-danger btn-cancel-booking" data-id="${b.id}">Cancel Reservation</button>
-                    </div>
-                </div>`).join('');
+            bookingsList.innerHTML = bookings.map(b => {
+                const statusClass = (b.status === 'CONFIRMED') ? 'status-confirmed' : (b.status === 'CANCELLED' ? 'status-cancelled' : 'status-pending');
+                return `
+                    <div class="booking-card">
+                        <div class="booking-info">
+                            <div style="display: flex; align-items: center; gap: 0.75rem;">
+                                <h3>Booking #${b.id}</h3>
+                                <span class="status-badge ${statusClass}">${b.status || 'CONFIRMED'}</span>
+                            </div>
+                            <div class="booking-dates">📅 Check-in: <strong>${b.checkInDate}</strong> → Check-out: <strong>${b.checkOutDate}</strong></div>
+                            <div style="font-size: 0.85rem; color: var(--text-muted); margin-top: 0.25rem;">Guest Name: ${escapeHtml(b.userName || 'Guest')}</div>
+                        </div>
+                        <div>
+                            ${b.status !== 'CANCELLED' ? `<button type="button" class="btn btn-sm btn-outline-danger btn-cancel-booking" data-id="${b.id}">Cancel Booking</button>` : '<span style="font-size: 0.85rem; color: var(--text-muted);">Cancelled</span>'}
+                        </div>
+                    </div>`;
+            }).join('');
 
             document.querySelectorAll('.btn-cancel-booking').forEach(btn => {
                 btn.addEventListener('click', async () => {
@@ -721,6 +784,51 @@ document.addEventListener('DOMContentLoaded', () => {
 
         } catch (err) {
             bookingsList.innerHTML = `<div class="loading-state"><p style="color: red;">${err.message}</p></div>`;
+        }
+    }
+
+    // API: Fetch Owner's Hotel Bookings (Owner Portal)
+    async function loadOwnerBookings() {
+        if (!currentUser) return;
+        ownerBookingsList.innerHTML = `<div class="loading-state"><div class="spinner"></div><p>Loading guest reservations for your properties...</p></div>`;
+
+        try {
+            const res = await fetch(`${BASE_URL}/bookings/owner`, {
+                headers: { 'Authorization': `Bearer ${jwtToken}` }
+            });
+
+            if (!res.ok) throw new Error('Could not fetch owner bookings. OWNER role required.');
+            const bookings = await res.json();
+
+            if (bookings.length === 0) {
+                ownerBookingsList.innerHTML = `<div class="loading-state"><h3>No guest reservations found</h3><p>There are currently no active bookings for your hotel listings.</p></div>`;
+                return;
+            }
+
+            ownerBookingsList.innerHTML = bookings.map(b => {
+                const statusClass = (b.status === 'CONFIRMED') ? 'status-confirmed' : (b.status === 'CANCELLED' ? 'status-cancelled' : 'status-pending');
+                return `
+                    <div class="booking-card">
+                        <div class="booking-info">
+                            <div style="display: flex; align-items: center; gap: 0.75rem;">
+                                <h3>Guest: ${escapeHtml(b.userName || 'Registered Guest')}</h3>
+                                <span class="status-badge ${statusClass}">${b.status || 'CONFIRMED'}</span>
+                            </div>
+                            <div class="booking-dates" style="font-size: 0.95rem; margin-top: 0.35rem;">
+                                📅 Booked Dates: <strong>${b.checkInDate}</strong> to <strong>${b.checkOutDate}</strong>
+                            </div>
+                            <div style="font-size: 0.85rem; color: var(--text-muted); margin-top: 0.2rem;">
+                                Reservation Ref: #${b.id}
+                            </div>
+                        </div>
+                        <div style="text-align: right;">
+                            <span style="font-size: 0.85rem; font-weight: 700; color: var(--agoda-blue-dark);">Property Guest</span>
+                        </div>
+                    </div>`;
+            }).join('');
+
+        } catch (err) {
+            ownerBookingsList.innerHTML = `<div class="loading-state"><p style="color: red;">${err.message}</p></div>`;
         }
     }
 

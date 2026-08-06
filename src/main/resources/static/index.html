@@ -25,6 +25,7 @@
             <nav class="nav-links">
                 <a href="#" class="nav-link active" id="nav-explore">Explore Hotels</a>
                 <a href="#" class="nav-link" id="nav-my-bookings">My Bookings</a>
+                <a href="#" class="nav-link" id="nav-owner" style="display: none;">Owner Dashboard</a>
                 <a href="#" class="nav-link" id="nav-admin" style="display: none;">Admin Portal</a>
             </nav>
 
@@ -189,6 +190,19 @@
             </div>
             <div class="bookings-list" id="bookings-list">
                 <!-- Bookings rendered here -->
+            </div>
+        </div>
+    </main>
+
+    <!-- Owner Dashboard View (Hidden by default) -->
+    <main class="main-layout" id="owner-bookings-view" style="display: none;">
+        <div class="bookings-container">
+            <div class="page-title-bar">
+                <h2>Property Reservations (Owner Portal)</h2>
+                <p>Track guest reservations, check-in schedules, and booking dates for your properties.</p>
+            </div>
+            <div class="bookings-list" id="owner-bookings-list">
+                <!-- Owner Bookings rendered here -->
             </div>
         </div>
     </main>

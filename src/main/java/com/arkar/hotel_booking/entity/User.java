@@ -24,7 +24,7 @@ public class User {
 
     private String lastName;
 
-    @Convert(converter = UserRoleConverter.class)
+    @Enumerated(EnumType.STRING)
     @Column(nullable = false)
     @Builder.Default
     private UserRole role = UserRole.USER;

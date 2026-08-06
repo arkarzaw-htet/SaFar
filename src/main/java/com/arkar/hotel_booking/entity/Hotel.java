@@ -58,10 +58,6 @@ public class Hotel {
     @Builder.Default
     private List<Review> reviews = new ArrayList<>();
 
-    @OneToMany(mappedBy = "hotel", cascade = CascadeType.ALL)
-    @Builder.Default
-    private List<HotelImage> images = new ArrayList<>();
-
     @ManyToMany
     @JoinTable(
             name = "hotel_amenities",
